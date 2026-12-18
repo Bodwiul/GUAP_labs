@@ -1,0 +1,20 @@
+﻿{
+  "input": {
+    "file_name": "DepthMap_5.dat"
+  },
+  "output": {
+    "file_name": "result",
+    "format": "OBJ"
+  },
+  "reflection_model": "Lambert",
+  "light": {
+    "lx": 0.3,
+    "ly": 0.4,
+    "lz": 0.85
+  },
+  "camera": {
+    "rotation_x": 0.35,
+    "rotation_y": 0.0,
+    "zoom": 1.0
+  }
+}
