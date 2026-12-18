@@ -311,6 +311,10 @@ namespace Chetire
         public float rotation_x { get; set; } = 0.35f;
         public float rotation_y { get; set; } = 0.0f;
         public float zoom { get; set; } = 1.0f;
+
+        public double view_x { get; set; } = 0.0;
+        public double view_y { get; set; } = 0.0;
+        public double view_z { get; set; } = 1.0;
     }
 
 
@@ -1036,6 +1040,31 @@ namespace Chetire
                         nx * lx + ny * ly + nz * lz
                     );
 
+                    // Вектор наблюдателя из config.json
+                    double viewX = config.camera.view_x;
+                    double viewY = config.camera.view_y;
+                    double viewZ = config.camera.view_z;
+
+                    // Нормализация вектора наблюдателя
+                    double viewLength = Math.Sqrt(
+                        viewX * viewX +
+                        viewY * viewY +
+                        viewZ * viewZ
+                    );
+
+                    if (viewLength > 0.0001)
+                    {
+                        viewX /= viewLength;
+                        viewY /= viewLength;
+                        viewZ /= viewLength;
+                    }
+                    else
+                    {
+                        viewX = 0;
+                        viewY = 0;
+                        viewZ = 1;
+                    }
+
                     double intensity;
 
                     if (reflectionModel == "Lambert")
@@ -1049,10 +1078,6 @@ namespace Chetire
                         double rx = 2 * diffuse * nx - lx;
                         double ry = 2 * diffuse * ny - ly;
                         double rz = 2 * diffuse * nz - lz;
-
-                        double viewX = 0;
-                        double viewY = 0;
-                        double viewZ = 1;
 
                         double specularDot = Math.Max(
                             0,
@@ -1068,11 +1093,6 @@ namespace Chetire
                     else
                     {
                         // Модель Торренса — Сперроу (Кука — Торренса)
-
-                        double viewX = 0;
-                        double viewY = 0;
-                        double viewZ = 1;
-
                         double ndotl = diffuse;
                         double ndotv = Math.Max(0, nx * viewX + ny * viewY + nz * viewZ);
 
@@ -1205,7 +1225,5 @@ namespace Chetire
 
             canvas.Invalidate();
         }
-
-
     }
 }

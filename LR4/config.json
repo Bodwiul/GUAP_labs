@@ -6,7 +6,7 @@
     "file_name": "result",
     "format": "OBJ"
   },
-  "reflection_model": "Lambert",
+  "reflection_model": "Phong",
   "light": {
     "lx": 0.3,
     "ly": 0.4,
@@ -15,6 +15,9 @@
   "camera": {
     "rotation_x": 0.35,
     "rotation_y": 0.0,
-    "zoom": 1.0
+    "zoom": 1.0,
+    "view_x": 1.0,
+    "view_y": 0.0,
+    "view_z": 1.0
   }
 }
