@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
 using System.Text.Json;
-using System.Globalization;
+
 
 namespace Chetire
 {
@@ -266,70 +266,8 @@ namespace Chetire
             }
 
         }
-
-
-        public DepthMap Smooth(int iterations = 2, double strength = 0.3)
-        {
-            double[] current = (double[])Data.Clone();
-
-            for (int iteration = 0; iteration < iterations; iteration++)
-            {
-                double[] next = (double[])current.Clone();
-
-                for (int y = 1; y < Height - 1; y++)
-                {
-                    for (int x = 1; x < Width - 1; x++)
-                    {
-                        int index = y * Width + x;
-
-                        if (!IsValid(current[index]))
-                            continue;
-
-                        double sum = 0;
-                        int count = 0;
-
-                        for (int dy = -1; dy <= 1; dy++)
-                        {
-                            for (int dx = -1; dx <= 1; dx++)
-                            {
-                                if (dx == 0 && dy == 0)
-                                    continue;
-
-                                double value =
-                                    current[(y + dy) * Width + x + dx];
-
-                                if (IsValid(value))
-                                {
-                                    sum += value;
-                                    count++;
-                                }
-                            }
-                        }
-
-                        if (count > 0)
-                        {
-                            double average = sum / count;
-
-                            next[index] =
-                                current[index] * (1 - strength)
-                                + average * strength;
-                        }
-                    }
-                }
-
-                current = next;
-            }
-
-            return new DepthMap
-            {
-                Height = Height,
-                Width = Width,
-                Data = current
-            };
-        }
-
-
     }
+
     internal static class Program
     {
         [STAThread]
@@ -516,7 +454,6 @@ namespace Chetire
 
         public void ExportOBJ(string path)
         {
-            CultureInfo inv = CultureInfo.InvariantCulture;
             using StreamWriter writer = new StreamWriter(path);
 
             foreach (var v in Vertices)
@@ -530,7 +467,6 @@ namespace Chetire
 
         public void ExportSTL(string path)
         {
-            CultureInfo inv = CultureInfo.InvariantCulture;
             using StreamWriter writer = new StreamWriter(path);
 
             writer.WriteLine("solid depthmap");
@@ -557,7 +493,6 @@ namespace Chetire
 
         public void ExportPLY(string path)
         {
-            CultureInfo inv = CultureInfo.InvariantCulture;
             using StreamWriter writer = new StreamWriter(path);
 
             writer.WriteLine("ply");
@@ -596,7 +531,6 @@ namespace Chetire
 
         private DepthMap? depthMap;
         private MeshData? meshData;
-        private string mapInfo = "Карта глубины не загружена";
         private AppConfig config = new AppConfig();
 
         public MainForm()
@@ -645,43 +579,19 @@ namespace Chetire
             topPanel.Controls.Add(modelSelector);
 
 
-            Button objButton = new Button
+            Button exportButton = new Button
             {
-                Text = "Экспорт OBJ",
+                Text = "Экспорт модели",
                 Location = new Point(250, 15),
-                Size = new Size(130, 35),
+                Size = new Size(160, 35),
                 BackColor = Color.FromArgb(65, 65, 75),
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat
             };
 
-            Button stlButton = new Button
-            {
-                Text = "Экспорт STL",
-                Location = new Point(390, 15),
-                Size = new Size(130, 35),
-                BackColor = Color.FromArgb(65, 65, 75),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
+            exportButton.Click += (sender, e) => ExportMesh();
 
-            Button plyButton = new Button
-            {
-                Text = "Экспорт PLY",
-                Location = new Point(530, 15),
-                Size = new Size(130, 35),
-                BackColor = Color.FromArgb(65, 65, 75),
-                ForeColor = Color.White,
-                FlatStyle = FlatStyle.Flat
-            };
-
-            objButton.Click += (sender, e) => ExportMesh("OBJ");
-            stlButton.Click += (sender, e) => ExportMesh("STL");
-            plyButton.Click += (sender, e) => ExportMesh("PLY");
-
-            topPanel.Controls.Add(objButton);
-            topPanel.Controls.Add(stlButton);
-            topPanel.Controls.Add(plyButton);
+            topPanel.Controls.Add(exportButton);
 
 
             // Область отображения 3D-модели
@@ -743,7 +653,6 @@ namespace Chetire
                 // Строим полигональную оболочку
                 meshData = MeshData.Build(depthMap);
 
-                mapInfo = $"Карта загружена: {dm.Height} × {dm.Width}";
                 var depthRange = depthMap.Range();
 
                 int validPoints = 0;
@@ -759,8 +668,6 @@ namespace Chetire
                     else
                         otherInvalidPoints++;
                 }
-
-                int invalidPoints = depthMap.Data.Length - validPoints;
 
                 MessageBox.Show(
                     $"Проверка карты глубины и оболочки\n\n" +
@@ -778,8 +685,6 @@ namespace Chetire
             }
             catch (Exception ex)
             {
-                mapInfo = "Ошибка загрузки: " + ex.Message;
-
                 MessageBox.Show(
                     ex.Message,
                     "Ошибка конфигурации или загрузки карты",
@@ -790,14 +695,24 @@ namespace Chetire
         }
 
 
-        private void ExportMesh(string format)
+        private void ExportMesh()
         {
             if (meshData == null)
             {
                 MessageBox.Show("Полигональная оболочка не построена.");
                 return;
             }
-
+            string format = config.output.format?.ToUpperInvariant() ?? "OBJ";
+            if (format != "OBJ" && format != "STL" && format != "PLY")
+            {
+                MessageBox.Show(
+                    $"Неподдерживаемый формат экспорта: {format}",
+                    "Ошибка экспорта",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error
+                );
+                return;
+            }
             string fileName = config.output.file_name;
 
             if (string.IsNullOrWhiteSpace(fileName))
